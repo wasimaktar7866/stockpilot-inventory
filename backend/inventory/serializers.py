@@ -13,8 +13,8 @@ class SupplierSerializer(serializers.ModelSerializer):
 
 class ProductSerializer(serializers.ModelSerializer):
     supplier_name = serializers.CharField(source="supplier.name", read_only=True, default=None)
-    stock_value = serializers.DecimalField(max_digits=14, decimal_places=2, read_only=True)
-    is_low_stock = serializers.BooleanField(read_only=True)
+    stock_value = serializers.SerializerMethodField()
+    is_low_stock = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -25,11 +25,11 @@ class ProductSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at"]
 
-    def to_representation(self, instance):
-        data = super().to_representation(instance)
-        data["stock_value"] = f"{instance.price * instance.quantity:.2f}"
-        data["is_low_stock"] = instance.quantity <= instance.low_stock_threshold
-        return data
+    def get_stock_value(self, instance):
+        return f"{instance.price * instance.quantity:.2f}"
+
+    def get_is_low_stock(self, instance):
+        return instance.quantity <= instance.low_stock_threshold
 
 
 class SaleSerializer(serializers.ModelSerializer):
